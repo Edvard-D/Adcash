@@ -5,11 +5,11 @@
     "rootDir": "..",
     "outDir": "./dist",
 
-	// Paths
-	"baseUrl": ".",
-	"paths": {
-	  "@shared/*": ["../shared/*"]
-	},
+    // Paths
+    "baseUrl": ".",
+    "paths": {
+      "@shared/*": ["../shared/*"]
+    },
 
     // Environment Settings
     // See also https://aka.ms/tsconfig/module
@@ -28,9 +28,9 @@
     // Additional Options
     "strict": true,
 
-	"module": "commonjs",
-	"moduleResolution": "node",
-	"esModuleInterop": true,
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "esModuleInterop": true,
     "verbatimModuleSyntax": false,
     "isolatedModules": true,
     "noUncheckedSideEffectImports": true,
@@ -38,7 +38,7 @@
     "skipLibCheck": true
   },
   "references": [
-	{ "path": "../shared" }
+    { "path": "../shared" }
   ],
   "include": ["src/**/*"]
 }
