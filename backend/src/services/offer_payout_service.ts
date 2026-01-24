@@ -1,0 +1,141 @@
+import { OfferPayout } from '@shared/types/offer.js';
+import db from '../database/db.js';
+
+export const getOfferPayout = (
+	offerId: number,
+	influencerId?: number
+): OfferPayout | null => {
+	const allPayouts = db.prepare(`
+		SELECT
+			op.id,
+			op.influencer_id AS influencerId,
+			op.cpa_amount AS cpaAmount,
+			op.fixed_amount AS fixedAmount,
+			op.created_at AS createdAt,
+			op.updated_at AS updatedAt
+		FROM offer_payouts op
+		WHERE op.offer_id = ?
+		AND (op.influencer_id IS NULL OR op.influencer_id = ?)
+	`).all(offerId, influencerId ?? null) as OfferPayout[];
+
+	if (allPayouts.length === 0) {
+		return null;
+	}
+
+	const selectedPayout = selectPayout(influencerId, allPayouts);
+	if (!selectedPayout) {
+		return null;
+	}
+
+	if (selectedPayout.influencerId === null) {
+		enrichPayoutWithOverrides(selectedPayout);
+	}
+
+	return selectedPayout;
+}
+
+const selectPayout = (
+	influencerId: number | undefined,
+	allPayouts: OfferPayout[]
+) : OfferPayout | undefined => {
+	const influencerSpecific = allPayouts.find(p => influencerId !== undefined && p.influencerId === influencerId);
+	const globalPayout = allPayouts.find(p => p.influencerId === null);
+	
+	return influencerSpecific || globalPayout;
+};
+
+const enrichPayoutWithOverrides = (
+	payout: OfferPayout
+): OfferPayout => {
+	const overrides = getOfferPayoutOverrides(payout.id);
+	payout.overrides = overrides;
+
+	return payout;
+}; 
+
+export const createOfferPayout = (
+	offerId: number,
+	influencerId: number | null,
+	cpaAmount: number,
+	fixedAmount: number
+): number => {
+	const result = db.prepare(`
+		INSERT INTO offer_payouts (offer_id, influencer_id, cpa_amount, fixed_amount, created_at, updated_at)
+		VALUES (?, ?, ?, ?, datetime('now'), datetime('now'))
+	`).run(offerId, influencerId, cpaAmount, fixedAmount);
+
+	return result.lastInsertRowid as number;
+}
+
+export const updateOfferPayout = (
+	payoutId: number,
+	influencerId: number | null,
+	cpaAmount: number,
+	fixedAmount: number
+): void => {
+	db.prepare(`
+		UPDATE offer_payouts
+		SET influencer_id = ?, cpa_amount = ?, fixed_amount = ?, updated_at = datetime('now')
+		WHERE id = ?
+	`).run(influencerId, cpaAmount, fixedAmount, payoutId);
+}
+
+export const deleteOfferPayoutById = (
+	payoutId: number
+): void => {
+	db.prepare(`
+		DELETE FROM offer_payouts
+		WHERE id = ?
+	`).run(payoutId);
+}
+
+const getOfferPayoutOverrides = (
+	offerPayoutId: number
+): OfferPayout['overrides'] => {
+	const overrides = db.prepare(`
+		SELECT
+			opo.id,
+			opo.country_code AS countryCode,
+			opo.cpa_amount AS cpaAmount,
+			opo.created_at AS createdAt,
+			opo.updated_at AS updatedAt
+		FROM offer_payout_overrides opo
+		WHERE opo.offer_payout_id = ?
+	`).all(offerPayoutId) as OfferPayout['overrides'];
+
+	return overrides;
+}
+
+export const createOfferPayoutOverride = (
+	offerPayoutId: number,
+	countryCode: string,
+	cpaAmount: number
+): number => {
+	const result = db.prepare(`
+		INSERT INTO offer_payout_overrides (offer_payout_id, country_code, cpa_amount, created_at, updated_at)
+		VALUES (?, ?, ?, datetime('now'), datetime('now'))
+	`).run(offerPayoutId, countryCode, cpaAmount);
+
+	return result.lastInsertRowid as number;
+}
+
+export const updateOfferPayoutOverride = (
+	overrideId: number,
+	countryCode: string,
+	cpaAmount: number
+): void => {
+	db.prepare(`
+		UPDATE offer_payout_overrides
+		SET country_code = ?, cpa_amount = ?, updated_at = datetime('now')
+		WHERE id = ?
+	`).run(countryCode, cpaAmount, overrideId);
+}
+
+export const deleteOfferPayoutOverrideById = (
+	overrideId: number
+): void => {
+	db.prepare(`
+		DELETE FROM offer_payout_overrides
+		WHERE id = ?
+	`).run(overrideId);
+}
