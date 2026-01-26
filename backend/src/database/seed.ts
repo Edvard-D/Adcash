@@ -1,11 +1,15 @@
-import { createInfluencer } from "src/services/influencer_service.js";
-import { createOffer, createOfferCategory } from "src/services/offer_service.js";
-import { createOfferPayout, createOfferPayoutOverride } from "src/services/offer_payout_service.js";
+import { createInfluencer } from "src/api/v1/services/influencer_service.js";
+import { createOffer, createOfferCategory } from "src/api/v1/services/offer_service.js";
+import { createOfferPayout, createOfferPayoutOverride } from "src/api/v1/services/offer_payout_service.js";
 import db from "./db.js";
 
 const countryCodes = [
 	'US',
-	'DE'
+	'DE',
+	'EE',
+	'FR',
+	'GB',
+	'CA',
 ];
 
 const offerCategories = [
@@ -14,14 +18,14 @@ const offerCategories = [
 	'Health',
 	'Nutrition',
 	'Fashion',
-	'Finance'
+	'Finance',
 ];
 
 const NUM_OFFERS = 36;
 
 const offerTitles: Record<number, string> = {
 	0: 'Super Gaming Gear',
-	1: 'Tech Innovations 2024',
+	1: 'Tech Innovations 2026',
 	2: 'Healthy Living Essentials',
 	3: 'Nutrition Boosters',
 	4: 'Fashion Forward',
@@ -42,7 +46,7 @@ const offerTitles: Record<number, string> = {
 	19: 'Tech for Everyday Life',
 	20: 'Holistic Health Products',
 	21: 'Nutrition Plans',
-	22: 'Fashion Trends 2024',
+	22: 'Fashion Trends 2026',
 	23: 'Budgeting Tools',
 	24: 'Esports Essentials',
 	25: 'Innovative Tech Solutions',
@@ -60,7 +64,7 @@ const offerTitles: Record<number, string> = {
 
 const offerDescriptions: Record<number, string> = {
 	0: 'Discover the latest in gaming gear to elevate your experience.',
-	1: 'Explore cutting-edge technology innovations for 2024.',
+	1: 'Explore cutting-edge technology innovations for 2026.',
 	2: 'Embrace a healthier lifestyle with our essential products.',
 	3: 'Boost your nutrition with our top-rated supplements.',
 	4: 'Stay ahead in fashion with our trendy collections.',
@@ -81,7 +85,7 @@ const offerDescriptions: Record<number, string> = {
 	19: 'Incorporate tech into your everyday life seamlessly.',
 	20: 'Discover holistic health products for overall well-being.',
 	21: 'Get nutrition on the go with our convenient options.',
-	22: 'Keep up with the latest fashion trends of 2024.',
+	22: 'Keep up with the latest fashion trends of 2026.',
 	23: 'Utilize budgeting tools to manage your finances better.',
 	24: 'Access essential gear for esports enthusiasts.',
 	25: 'Find innovative tech solutions for modern problems.',
@@ -182,23 +186,45 @@ const createOfferPayoutInternal = (
 	offerId: number,
 	influencerId: number | null
 ): number => {
-	const baseCpaAmount = 5 + getRandomNumberMaxExclusive(16);
-	const baseFixedAmount = 50 + getRandomNumberMaxExclusive(151);
+	const baseCpaAmount = getRandomBoolean()
+		? 5 + getRandomNumberMaxExclusive(16)
+		: 0;
+	const baseFixedAmount = baseCpaAmount === 0 || getRandomBoolean()
+		? 50 + getRandomNumberMaxExclusive(151)
+		: 0;
 
 	const payoutId = createOfferPayout(offerId, influencerId, baseCpaAmount, baseFixedAmount);
 
-	if (getRandomBoolean() === true) {
-		createOfferPayoutOverrideInternal(payoutId, baseCpaAmount);
+	if (getRandomBoolean() === true && baseCpaAmount > 0) {
+		createOfferPayoutOverrides(payoutId, baseCpaAmount);
 	}
 
 	return payoutId;
 }
 
-const createOfferPayoutOverrideInternal = (
+const createOfferPayoutOverrides = (
 	payoutId: number,
 	baseCpaAmount: number
-): number => {	
-	const countryCode = getRandomCountryCode();
+): void => {
+	const usedCountryCodes: string[] = [];
+	const numberOfOverrides = 1 + getRandomNumberMaxExclusive(countryCodes.length - 1);
+
+	for (let i = 0; i < numberOfOverrides; i++) {
+		let countryCode = '';
+		while (countryCode === '' || usedCountryCodes.includes(countryCode)) {
+			countryCode = getRandomCountryCode();
+		}
+		usedCountryCodes.push(countryCode);
+
+		createOfferPayoutOverrideInternal(payoutId, baseCpaAmount, countryCode);
+	}
+};
+
+const createOfferPayoutOverrideInternal = (
+	payoutId: number,
+	baseCpaAmount: number,
+	countryCode: string
+): number => {
 	const cpaAmount = baseCpaAmount + getRandomNumberMaxExclusive(6) - 2;
 	const overrideId = createOfferPayoutOverride(payoutId, countryCode, cpaAmount);
 

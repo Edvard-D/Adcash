@@ -5,6 +5,9 @@
     "rootDir": "..",
     "outDir": "./dist",
 
+	// Types
+	"types": ["node", "jest", "express"],
+
     // Paths
     "baseUrl": ".",
     "paths": {
@@ -40,5 +43,5 @@
   "references": [
     { "path": "../shared" }
   ],
-  "include": ["src/**/*"]
+  "include": ["src/**/*", "tests/**/*", "jest.config.js"],
 }

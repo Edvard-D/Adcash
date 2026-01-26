@@ -1,6 +1,7 @@
 import { Offer, OfferCategory } from '@shared/types/offer.js';
 import { getOfferPayout } from './offer_payout_service.js';
-import db from '../database/db.js';
+import db from '../../../database/db.js';
+import { ApiError } from '../../../utils/api_error.js';
 
 const OFFER_SELECT_FIELDS = `
 	o.id,
@@ -11,19 +12,27 @@ const OFFER_SELECT_FIELDS = `
 `;
 
 export const getAllOffers = (
-	influencerId?: number
-): Offer[] => {
+	influencerId?: number,
+	limit: number = 100,
+	offset: number = 0
+): { offers: Offer[], offersCount: number } => {
+	const offersCount = (db.prepare(`
+		SELECT COUNT(*) AS count
+		FROM offers
+	`).get() as { count: number}).count;
+
 	const offers = db.prepare(`
 		SELECT ${OFFER_SELECT_FIELDS}
 		FROM offers o
 		ORDER BY o.created_at DESC
-	`).all() as Offer[];
+		LIMIT ? OFFSET ?
+	`).all(limit, offset) as Offer[];
 
 	for (const offer of offers) {
-		populateOffer(offer, influencerId);
+		enrichOffer(offer, influencerId);
 	}
 
-	return offers;
+	return { offers, offersCount };
 }
 
 export const getOfferById = (
@@ -37,10 +46,10 @@ export const getOfferById = (
 	`).get(offerId) as Offer | undefined;
 
 	if (!offer) {
-		return null;
+		throw new ApiError(404, `Offer with id ${offerId} does not exist`);
 	}
 
-	populateOffer(offer, influencerId);
+	enrichOffer(offer, influencerId);
 	
 	return offer;
 }
@@ -75,11 +84,15 @@ export const updateOffer = (
 	categories: string[]
 ): void => {
 	const transaction = db.transaction(() => {
-		db.prepare(`
+		const result = db.prepare(`
 			UPDATE offers
 			SET title = ?, description = ?, updated_at = datetime('now')
 			WHERE id = ?
 		`).run(title, description, offerId);
+
+		if (result.changes === 0) {
+			throw new ApiError(404, `Offer with id ${offerId} does not exist`);
+		}
 
 		db.prepare(`
 			DELETE FROM offer_category_map
@@ -103,7 +116,7 @@ export const deleteOfferById = (
 	`).run(offerId);
 }
 
-const populateOffer = (
+const enrichOffer = (
 	offer: Offer,
 	influencerId?: number
 ): Offer => {

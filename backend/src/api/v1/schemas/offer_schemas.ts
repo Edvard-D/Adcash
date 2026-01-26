@@ -19,7 +19,14 @@ const createOfferBodySchema = z.object({
 });
 
 export const getAllOffersSchema = z.object({
-	query: queryWithInfluencerId,
+	query: queryWithInfluencerId.extend({
+		limit: z.string().transform(Number).refine((n) => !isNaN(n), {
+			message: '\"limit\" must be a valid number',
+		}).optional(),
+		offset: z.string().transform(Number).refine((n) => !isNaN(n), {
+			message: '\"offset\" must be a valid number',
+		}).optional(),
+	}),
 });
 
 export const getOfferSchema = z.object({

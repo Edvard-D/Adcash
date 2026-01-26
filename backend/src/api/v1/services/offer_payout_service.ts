@@ -1,5 +1,6 @@
 import { OfferPayout } from '@shared/types/offer.js';
-import db from '../database/db.js';
+import db from '../../../database/db.js';
+import { ApiError } from '../../../utils/api_error.js';
 
 export const getOfferPayout = (
 	offerId: number,
@@ -19,12 +20,12 @@ export const getOfferPayout = (
 	`).all(offerId, influencerId ?? null) as OfferPayout[];
 
 	if (allPayouts.length === 0) {
-		return null;
+		throw new ApiError(404, `No payouts found for offer id ${offerId}`);
 	}
 
 	const selectedPayout = selectPayout(influencerId, allPayouts);
 	if (!selectedPayout) {
-		return null;
+		throw new ApiError(404, `No payouts found for offer id ${offerId} and influencer id ${influencerId}`);
 	}
 
 	if (selectedPayout.influencerId === null) {
@@ -73,14 +74,18 @@ export const updateOfferPayout = (
 	cpaAmount: number,
 	fixedAmount: number
 ): void => {
-	db.prepare(`
+	const result = db.prepare(`
 		UPDATE offer_payouts
 		SET influencer_id = ?, cpa_amount = ?, fixed_amount = ?, updated_at = datetime('now')
 		WHERE id = ?
 	`).run(influencerId, cpaAmount, fixedAmount, payoutId);
+
+	if (result.changes === 0) {
+		throw new ApiError(404, `Offer payout with id ${payoutId} does not exist`);
+	}
 }
 
-export const deleteOfferPayoutById = (
+export const deleteOfferPayout = (
 	payoutId: number
 ): void => {
 	db.prepare(`
@@ -124,14 +129,18 @@ export const updateOfferPayoutOverride = (
 	countryCode: string,
 	cpaAmount: number
 ): void => {
-	db.prepare(`
+	const result = db.prepare(`
 		UPDATE offer_payout_overrides
 		SET country_code = ?, cpa_amount = ?, updated_at = datetime('now')
 		WHERE id = ?
 	`).run(countryCode, cpaAmount, overrideId);
+
+	if (result.changes === 0) {
+		throw new ApiError(404, `Offer payout override with id ${overrideId} does not exist`);
+	}
 }
 
-export const deleteOfferPayoutOverrideById = (
+export const deleteOfferPayoutOverride = (
 	overrideId: number
 ): void => {
 	db.prepare(`
