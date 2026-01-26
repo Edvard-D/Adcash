@@ -1,0 +1,43 @@
+.offerCard {
+	border: 1px solid #ebff08;
+	border-radius: 8px;
+	padding: 0px 20px 20px 20px;
+	background-color: #242424;
+	color: #ffffff;
+	word-wrap: break-word;
+	overflow-wrap: break-word;
+}
+
+h2 {
+	margin-bottom: 10px;
+	width: 100%;
+}
+
+h3 {
+	color: #ebff08;
+	margin: 20px 0px 10px 0px;
+}
+
+.offerCategoriesContainer {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-bottom: 10px;
+}
+
+.offerCategoryBadge {
+	background-color: #f0f0f0;
+	color: #333333;
+	border-radius: 4px;
+	padding: 4px 8px;
+	font-size: 12px;
+}
+
+.offerPayoutContainer {
+	display: flex;
+	gap: 20px;
+}
+
+.label {
+	font-weight: bold;
+}

@@ -1,0 +1,13 @@
+{
+	"common": {
+		"loading": "Loading...",
+		"heading": "Offers",
+		"search_placeholder": "Search offers...",
+		"no_offers": "No offers found."
+	},
+	"offer": {
+		"payout": "Payout:",
+		"cpa_amount": "CPA:",
+		"fixed_amount": "Fixed:"
+	}
+}
