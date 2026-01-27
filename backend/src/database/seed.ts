@@ -140,52 +140,52 @@ const offerCategoriesMap: Record<number, string[]> = {
 	35: ['Finance'],
 };
 
-export const seedDatabase = (): void => {
+export const seedDatabase = async (): Promise<void> => {
 	console.log('Seeding database...');
 
-	cleanupDatabase();
+	await cleanupDatabase();
 
-	createOfferCategories();
+	await createOfferCategories();
 	const influencerId = createInfluencer('John Doe', 'john@email.com', getRandomCountryCode());
-	createOffersAndPayouts(influencerId);
+	await createOffersAndPayouts(influencerId);
 
 	console.log('Database seeding completed.');
 };
 
-const cleanupDatabase = (): void => {
+const cleanupDatabase = async (): Promise<void> => {
 	db.prepare('DELETE FROM influencers').run();
 	db.prepare('DELETE FROM offers').run();
 	db.prepare('DELETE FROM offer_categories').run();
 };
 
-const createOfferCategories = (): void => {
+const createOfferCategories = async (): Promise<void> => {
 	for (const categoryName of offerCategories) {
-		createOfferCategory(categoryName);
+		await createOfferCategory(categoryName);
 	}
 };
 
-const createOffersAndPayouts = (
+const createOffersAndPayouts = async (
 	influencerId: number
-): void => {
+): Promise<void> => {
 	for (let i = 0; i < NUM_OFFERS; i++) {
 		const title = offerTitles[i]!;
 		const description = offerDescriptions[i]!;
 		const categories = offerCategoriesMap[i]!;
 
-		const offerId = createOffer(title, description, categories);
+		const offerId = await createOffer(title, description, categories);
 		
-		createOfferPayoutInternal(offerId, null);
+		await createOfferPayoutInternal(offerId, null);
 
 		if (getRandomBoolean() === true) {
-			createOfferPayoutInternal(offerId, influencerId);
+			await createOfferPayoutInternal(offerId, influencerId);
 		}
 	}
-}
+};
 
-const createOfferPayoutInternal = (
+const createOfferPayoutInternal = async (
 	offerId: number,
 	influencerId: number | null
-): number => {
+): Promise<number> => {
 	const baseCpaAmount = getRandomBoolean()
 		? 5 + getRandomNumberMaxExclusive(16)
 		: 0;
@@ -193,19 +193,19 @@ const createOfferPayoutInternal = (
 		? 50 + getRandomNumberMaxExclusive(151)
 		: 0;
 
-	const payoutId = createOfferPayout(offerId, influencerId, baseCpaAmount, baseFixedAmount);
+	const payoutId = await createOfferPayout(offerId, influencerId, baseCpaAmount, baseFixedAmount);
 
 	if (getRandomBoolean() === true && baseCpaAmount > 0) {
-		createOfferPayoutOverrides(payoutId, baseCpaAmount);
+		await createOfferPayoutOverrides(payoutId, baseCpaAmount);
 	}
 
 	return payoutId;
-}
+};
 
-const createOfferPayoutOverrides = (
+const createOfferPayoutOverrides = async (
 	payoutId: number,
 	baseCpaAmount: number
-): void => {
+): Promise<void> => {
 	const usedCountryCodes: string[] = [];
 	const numberOfOverrides = 1 + getRandomNumberMaxExclusive(countryCodes.length - 1);
 
@@ -216,20 +216,20 @@ const createOfferPayoutOverrides = (
 		}
 		usedCountryCodes.push(countryCode);
 
-		createOfferPayoutOverrideInternal(payoutId, baseCpaAmount, countryCode);
+		await createOfferPayoutOverrideInternal(payoutId, baseCpaAmount, countryCode);
 	}
 };
 
-const createOfferPayoutOverrideInternal = (
+const createOfferPayoutOverrideInternal = async (
 	payoutId: number,
 	baseCpaAmount: number,
 	countryCode: string
-): number => {
+): Promise<number> => {
 	const cpaAmount = baseCpaAmount + getRandomNumberMaxExclusive(6) - 2;
-	const overrideId = createOfferPayoutOverride(payoutId, countryCode, cpaAmount);
+	const overrideId = await createOfferPayoutOverride(payoutId, countryCode, cpaAmount);
 
 	return overrideId;
-}
+};
 
 const getRandomCountryCode = (): string => {
 	const index = getRandomNumberMaxExclusive(countryCodes.length);
@@ -238,10 +238,10 @@ const getRandomCountryCode = (): string => {
 
 const getRandomBoolean = (): boolean => {
 	return Math.random() < 0.5;
-}
+};
 
 const getRandomNumberMaxExclusive = (
 	max: number
 ): number => {
 	return Math.floor(Math.random() * max);
-}
+};

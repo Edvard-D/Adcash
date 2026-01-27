@@ -3,7 +3,7 @@ import * as service from '../services/offer_service.js';
 import * as schemas from '../schemas/offer_schemas.js';
 import { ApiError } from '../../../utils/api_error.js';
 
-export const getOffers = (
+export const getOffers = async (
 	req: Request,
 	res: Response,
 	next: NextFunction
@@ -15,7 +15,7 @@ export const getOffers = (
 		}
 
 		const { influencerId, limit, offset } = validation.data.query;
-		const { offers, offersCount } = service.getAllOffers(influencerId, limit, offset);
+		const { offers, offersCount } = await service.getOffers(influencerId, limit, offset);
 
 		res.status(200).json({ offers: offers, offersCount: offersCount, message: 'Offers retrieved successfully' });
 	} catch (error) {
@@ -23,7 +23,7 @@ export const getOffers = (
 	}
 };
 
-export const getOffer = (
+export const getOffer = async (
 	req: Request,
 	res: Response,
 	next: NextFunction
@@ -36,7 +36,7 @@ export const getOffer = (
 
 		const { id: offerId } = validation.data.params;
 		const { influencerId } = validation.data.query;
-		const offer = service.getOfferById(offerId, influencerId);
+		const offer = await service.getOfferById(offerId, influencerId);
 
 		res.status(200).json({ offer: offer, message: 'Offer retrieved successfully' });
 	} catch (error) {
@@ -44,7 +44,7 @@ export const getOffer = (
 	}
 };
 
-export const createOffer = (
+export const createOffer = async (
 	req: Request,
 	res: Response,
 	next: NextFunction
@@ -56,7 +56,7 @@ export const createOffer = (
 		}
 
 		const { title, description, categories } = validation.data.body;
-		const newOfferId = service.createOffer(title, description, categories);
+		const newOfferId = await service.createOffer(title, description, categories);
 
 		res.status(201).json({ id: newOfferId, message: 'Offer created successfully' });
 	} catch (error) {
@@ -64,7 +64,7 @@ export const createOffer = (
 	}
 };
 
-export const updateOffer = (
+export const updateOffer = async (
 	req: Request,
 	res: Response,
 	next: NextFunction
@@ -77,7 +77,7 @@ export const updateOffer = (
 		
 		const { id: offerId } = validation.data.params;
 		const { title, description, categories } = validation.data.body;
-		service.updateOffer(offerId, title, description, categories);
+		await service.updateOffer(offerId, title, description, categories);
 
 		res.status(200).json({ message: 'Offer updated successfully' });
 	} catch (error) {
@@ -85,7 +85,7 @@ export const updateOffer = (
 	}
 };
 
-export const deleteOffer = (
+export const deleteOffer = async (
 	req: Request,
 	res: Response,
 	next: NextFunction
@@ -97,9 +97,43 @@ export const deleteOffer = (
 		}
 		
 		const { id: offerId } = validation.data.params;
-		service.deleteOfferById(offerId);
+		await service.deleteOfferById(offerId);
 
 		res.status(204).send();
+	} catch (error) {
+		next(error);
+	}
+};
+
+export const getOfferCategories = async (
+	req: Request,
+	res: Response,
+	next: NextFunction
+) => {
+	try {
+		const categories = await service.getOfferCategories();
+
+		res.status(200).json({ categories: categories, message: 'Offer categories retrieved successfully' });
+	} catch (error) {
+		next(error);
+	}
+};
+
+export const createOfferCategory = async (
+	req: Request,
+	res: Response,
+	next: NextFunction
+) => {
+	try {
+		const validation = schemas.createOfferCategorySchema.safeParse({ body: req.body });
+		if (!validation.success) {
+			throw new ApiError(400, 'Validation Error', validation.error.issues);
+		}
+
+		const { name } = validation.data.body;
+		const newCategoryId = await service.createOfferCategory(name);
+
+		res.status(201).json({ id: newCategoryId, message: 'Offer category created successfully' });
 	} catch (error) {
 		next(error);
 	}

@@ -11,11 +11,11 @@ const OFFER_SELECT_FIELDS = `
 	o.updated_at AS updatedAt
 `;
 
-export const getAllOffers = (
+export const getOffers = async (
 	influencerId?: number,
 	limit: number = 100,
 	offset: number = 0
-): { offers: Offer[], offersCount: number } => {
+): Promise<{ offers: Offer[], offersCount: number }> => {
 	const offersCount = (db.prepare(`
 		SELECT COUNT(*) AS count
 		FROM offers
@@ -29,16 +29,16 @@ export const getAllOffers = (
 	`).all(limit, offset) as Offer[];
 
 	for (const offer of offers) {
-		enrichOffer(offer, influencerId);
+		await enrichOffer(offer, influencerId);
 	}
 
 	return { offers, offersCount };
 }
 
-export const getOfferById = (
+export const getOfferById = async (
 	offerId: number,
 	influencerId?: number
-): Offer | null => {
+): Promise<Offer | null> => {
 	const offer = db.prepare(`
 		SELECT ${OFFER_SELECT_FIELDS}
 		FROM offers o
@@ -49,16 +49,16 @@ export const getOfferById = (
 		throw new ApiError(404, `Offer with id ${offerId} does not exist`);
 	}
 
-	enrichOffer(offer, influencerId);
+	await enrichOffer(offer, influencerId);
 	
 	return offer;
 }
 
-export const createOffer = (
+export const createOffer = async (
 	title: string,
 	description: string,
 	categories: string[]
-): number => {
+): Promise<number> => {
 	const transaction = db.transaction(() => {
 		const result = db.prepare(`
 			INSERT INTO offers (title, description, created_at, updated_at)
@@ -77,12 +77,12 @@ export const createOffer = (
 	return transaction();
 }
 
-export const updateOffer = (
+export const updateOffer = async (
 	offerId: number,
 	title: string,
 	description: string,
 	categories: string[]
-): void => {
+): Promise<void> => {
 	const transaction = db.transaction(() => {
 		const result = db.prepare(`
 			UPDATE offers
@@ -107,28 +107,32 @@ export const updateOffer = (
 	return transaction();
 }
 
-export const deleteOfferById = (
+export const deleteOfferById = async (
 	offerId: number
-): void => {
+): Promise<void> => {
 	db.prepare(`
 		DELETE FROM offers
 		WHERE id = ?
 	`).run(offerId);
 }
 
-const enrichOffer = (
+const enrichOffer = async (
 	offer: Offer,
 	influencerId?: number
-): Offer => {
-	const categories = getOfferCategories(offer.id);
+): Promise<Offer> => {
+	const categories = await getOfferCategoryNamesForOffer(offer.id);
 	offer.categories = categories.map(c => c.name);
 
-	const payout = getOfferPayout(offer.id, influencerId);
-	if (payout === null) {
-		throw new Error(`No payout found for offer with id ${offer.id}`);
+	try {
+		const payout = await getOfferPayout(offer.id, influencerId);
+		offer.payout = payout;
+	} catch (error) {
+		if (!(error instanceof ApiError && error.statusCode === 404)) {
+			throw error;
+		}
+		
+		offer.payout = null;
 	}
-
-	offer.payout = payout;
 
 	return offer;
 }
@@ -144,7 +148,7 @@ const addCategoryToOfferByName = (
 	`).get(categoryName) as OfferCategory | undefined;
 
 	if (!category) {
-		throw new Error(`Category with name "${categoryName}" does not exist`);
+		throw new ApiError(404, `Category with name "${categoryName}" does not exist`);
 	}
 
 	addCategoryToOfferById(offerId, category.id);
@@ -160,9 +164,20 @@ const addCategoryToOfferById = (
 	`).run(offerId, categoryId);
 }
 
-const getOfferCategories = (
+export const getOfferCategories = async (
+): Promise<OfferCategory[]> => {
+	const categories = db.prepare(`
+		SELECT id, name
+		FROM offer_categories
+		ORDER BY name ASC
+	`).all() as OfferCategory[];
+
+	return categories;
+}
+
+const getOfferCategoryNamesForOffer = async (
 	offerId: number
-): { name: string }[] => {
+): Promise<{ name: string }[]> => {
 	const categories = db.prepare(`
 		SELECT c.name
 		FROM offer_categories c
@@ -170,12 +185,16 @@ const getOfferCategories = (
 		WHERE oc.offer_id = ?
 	`).all(offerId) as { name: string }[];
 
+	if (categories.length === 0) {
+		throw new ApiError(404, `No categories found for offer id ${offerId}`);
+	}
+
 	return categories;
 }
 
-export const createOfferCategory = (
+export const createOfferCategory = async (
 	name: string
-): number => {
+): Promise<number> => {
 	const result = db.prepare(`
 		INSERT INTO offer_categories (name)
 		VALUES (?)

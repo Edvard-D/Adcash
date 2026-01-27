@@ -3,7 +3,7 @@ import * as service from '../services/offer_payout_service.js';
 import * as schemas from '../schemas/offer_payout_schemas.js';
 import { ApiError } from '../../../utils/api_error.js';
 
-export const getOfferPayout = (
+export const getOfferPayout = async (
 	req: Request,
 	res: Response,
 	next: NextFunction
@@ -17,7 +17,7 @@ export const getOfferPayout = (
 		const { id: offerId } = validation.data.params;
 		const { influencerId } = validation.data.query;
 
-		const payout = service.getOfferPayout(offerId, influencerId);
+		const payout = await service.getOfferPayout(offerId, influencerId);
 
 		res.status(200).json({ payout: payout, message: 'Offer payout retrieved successfully' });
 	} catch (error) {
@@ -25,7 +25,7 @@ export const getOfferPayout = (
 	}
 };
 
-export const createOfferPayout = (
+export const createOfferPayout = async (
 	req: Request,
 	res: Response,
 	next: NextFunction
@@ -38,7 +38,7 @@ export const createOfferPayout = (
 
 		const { id: offerId } = validation.data.params;
 		const { influencerId, cpaAmount, fixedAmount } = validation.data.body;
-		const newPayoutId = service.createOfferPayout(offerId, influencerId, cpaAmount, fixedAmount);
+		const newPayoutId = await service.createOfferPayout(offerId, influencerId, cpaAmount, fixedAmount);
 
 		res.status(201).json({ id: newPayoutId, message: 'Offer payout created successfully' });
 	} catch (error) {
@@ -46,7 +46,7 @@ export const createOfferPayout = (
 	}
 };
 
-export const updateOfferPayout = (
+export const updateOfferPayout = async (
 	req: Request,
 	res: Response,
 	next: NextFunction
@@ -59,7 +59,7 @@ export const updateOfferPayout = (
 
 		const { id: payoutId } = validation.data.params;
 		const { influencerId, cpaAmount, fixedAmount } = validation.data.body;
-		service.updateOfferPayout(payoutId, influencerId, cpaAmount, fixedAmount);
+		await service.updateOfferPayout(payoutId, influencerId, cpaAmount, fixedAmount);
 
 		res.status(200).json({ message: 'Offer payout updated successfully' });
 	} catch (error) {
@@ -67,7 +67,7 @@ export const updateOfferPayout = (
 	}
 };
 
-export const deleteOfferPayout = (
+export const deleteOfferPayout = async (
 	req: Request,
 	res: Response,
 	next: NextFunction
@@ -79,7 +79,7 @@ export const deleteOfferPayout = (
 		}
 
 		const { id: payoutId } = validation.data.params;
-		service.deleteOfferPayout(payoutId);
+		await service.deleteOfferPayout(payoutId);
 
 		res.status(204).send();
 	} catch (error) {
@@ -87,7 +87,7 @@ export const deleteOfferPayout = (
 	}
 };
 
-export const createOfferPayoutOverride = (
+export const createOfferPayoutOverride = async (
 	req: Request,
 	res: Response,
 	next: NextFunction
@@ -100,7 +100,7 @@ export const createOfferPayoutOverride = (
 
 		const { id: offerPayoutId } = validation.data.params;
 		const { countryCode, cpaAmount } = validation.data.body;
-		const newOverrideId = service.createOfferPayoutOverride(offerPayoutId, countryCode, cpaAmount);
+		const newOverrideId = await service.createOfferPayoutOverride(offerPayoutId, countryCode, cpaAmount);
 
 		res.status(201).json({ id: newOverrideId, message: 'Offer payout override created successfully' });
 	} catch (error) {
@@ -108,7 +108,7 @@ export const createOfferPayoutOverride = (
 	}
 };
 
-export const updateOfferPayoutOverride = (
+export const updateOfferPayoutOverride = async (
 	req: Request,
 	res: Response,
 	next: NextFunction
@@ -121,7 +121,7 @@ export const updateOfferPayoutOverride = (
 
 		const { id: overrideId } = validation.data.params;
 		const { countryCode, cpaAmount } = validation.data.body;
-		service.updateOfferPayoutOverride(overrideId, countryCode, cpaAmount);
+		await service.updateOfferPayoutOverride(overrideId, countryCode, cpaAmount);
 
 		res.status(200).json({ message: 'Offer payout override updated successfully' });
 	} catch (error) {
@@ -129,7 +129,7 @@ export const updateOfferPayoutOverride = (
 	}
 };
 
-export const deleteOfferPayoutOverride = (
+export const deleteOfferPayoutOverride = async (
 	req: Request,
 	res: Response,
 	next: NextFunction
@@ -141,7 +141,7 @@ export const deleteOfferPayoutOverride = (
 		}
 
 		const { id: overrideId } = validation.data.params;
-		service.deleteOfferPayoutOverride(overrideId);
+		await service.deleteOfferPayoutOverride(overrideId);
 
 		res.status(204).send();
 	} catch (error) {

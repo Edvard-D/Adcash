@@ -31,8 +31,8 @@
     // Additional Options
     "strict": true,
 
-    "module": "commonjs",
-    "moduleResolution": "node",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
     "esModuleInterop": true,
     "verbatimModuleSyntax": false,
     "isolatedModules": true,

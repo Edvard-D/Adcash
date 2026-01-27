@@ -46,3 +46,9 @@ export const updateOfferSchema = z.object({
 export const deleteOfferSchema = z.object({
 	params: paramsWithOfferId,
 });
+
+export const createOfferCategorySchema = z.object({
+	body: z.object({
+		name: z.string().min(1, { message: '\"name\" is required' }),
+	}),
+});

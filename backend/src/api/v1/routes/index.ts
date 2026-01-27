@@ -1,8 +1,16 @@
 import { Router } from 'express';
+import * as healthControllers from '../controllers/health_controllers.js';
 import * as offerControllers from '../controllers/offer_controllers.js';
 import * as offerPayoutControllers from '../controllers/offer_payout_controllers.js';
 
 const router = Router();
+
+/**
+ * GET /health
+ * @returns {Object} 200 - An object indicating the server is healthy
+ * @returns {string} 200.message - Health status message
+ */
+router.get('/health', healthControllers.getHealth);
 
 /**
  * GET /offers
@@ -66,6 +74,26 @@ router.put('/offers/:id', offerControllers.updateOffer);
  * @returns {Error} 500 - Internal server error
 */
 router.delete('/offers/:id', offerControllers.deleteOffer);
+
+/**
+ * GET /offers/categories
+ * @returns {Object} 200 - An object containing an array of offer categories and success message
+ * @returns {OfferCategory[]} 200.categories - List of offer categories
+ * @returns {string} 200.message - Success message
+ * @returns {Error} 500 - Internal server error
+ */
+router.get('/offers/categories', offerControllers.getOfferCategories);
+
+/**
+ * POST /offers/categories
+ * @param {string} name - Name of the new offer category
+ * @returns {Object} 201 - An object containing the ID of the newly created offer category and success message
+ * @returns {number} 201.id - ID of the created offer category
+ * @returns {string} 201.message - Success message
+ * @returns {Error} 400 - Validation errors
+ * @returns {Error} 500 - Internal server error
+ */
+router.post('/offers/categories', offerControllers.createOfferCategory);
 
 /**
  * GET /offers/:id/payouts

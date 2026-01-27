@@ -2,10 +2,10 @@ import { OfferPayout } from '@shared/types/offer.js';
 import db from '../../../database/db.js';
 import { ApiError } from '../../../utils/api_error.js';
 
-export const getOfferPayout = (
+export const getOfferPayout = async (
 	offerId: number,
 	influencerId?: number
-): OfferPayout | null => {
+): Promise<OfferPayout> => {
 	const allPayouts = db.prepare(`
 		SELECT
 			op.id,
@@ -23,43 +23,43 @@ export const getOfferPayout = (
 		throw new ApiError(404, `No payouts found for offer id ${offerId}`);
 	}
 
-	const selectedPayout = selectPayout(influencerId, allPayouts);
+	const selectedPayout = await selectPayout(influencerId, allPayouts);
 	if (!selectedPayout) {
 		throw new ApiError(404, `No payouts found for offer id ${offerId} and influencer id ${influencerId}`);
 	}
 
 	if (selectedPayout.influencerId === null) {
-		enrichPayoutWithOverrides(selectedPayout);
+		await enrichPayoutWithOverrides(selectedPayout);
 	}
 
 	return selectedPayout;
 }
 
-const selectPayout = (
+const selectPayout = async (
 	influencerId: number | undefined,
 	allPayouts: OfferPayout[]
-) : OfferPayout | undefined => {
+) : Promise<OfferPayout | undefined> => {
 	const influencerSpecific = allPayouts.find(p => influencerId !== undefined && p.influencerId === influencerId);
 	const globalPayout = allPayouts.find(p => p.influencerId === null);
 	
 	return influencerSpecific || globalPayout;
 };
 
-const enrichPayoutWithOverrides = (
+const enrichPayoutWithOverrides = async (
 	payout: OfferPayout
-): OfferPayout => {
-	const overrides = getOfferPayoutOverrides(payout.id);
+): Promise<OfferPayout> => {
+	const overrides = await getOfferPayoutOverrides(payout.id);
 	payout.overrides = overrides;
 
 	return payout;
 }; 
 
-export const createOfferPayout = (
+export const createOfferPayout = async (
 	offerId: number,
 	influencerId: number | null,
 	cpaAmount: number,
 	fixedAmount: number
-): number => {
+): Promise<number> => {
 	const result = db.prepare(`
 		INSERT INTO offer_payouts (offer_id, influencer_id, cpa_amount, fixed_amount, created_at, updated_at)
 		VALUES (?, ?, ?, ?, datetime('now'), datetime('now'))
@@ -68,12 +68,12 @@ export const createOfferPayout = (
 	return result.lastInsertRowid as number;
 }
 
-export const updateOfferPayout = (
+export const updateOfferPayout = async (
 	payoutId: number,
 	influencerId: number | null,
 	cpaAmount: number,
 	fixedAmount: number
-): void => {
+): Promise<void> => {
 	const result = db.prepare(`
 		UPDATE offer_payouts
 		SET influencer_id = ?, cpa_amount = ?, fixed_amount = ?, updated_at = datetime('now')
@@ -85,18 +85,18 @@ export const updateOfferPayout = (
 	}
 }
 
-export const deleteOfferPayout = (
+export const deleteOfferPayout = async (
 	payoutId: number
-): void => {
+): Promise<void> => {
 	db.prepare(`
 		DELETE FROM offer_payouts
 		WHERE id = ?
 	`).run(payoutId);
 }
 
-const getOfferPayoutOverrides = (
+const getOfferPayoutOverrides = async (
 	offerPayoutId: number
-): OfferPayout['overrides'] => {
+): Promise<OfferPayout['overrides']> => {
 	const overrides = db.prepare(`
 		SELECT
 			opo.id,
@@ -111,11 +111,11 @@ const getOfferPayoutOverrides = (
 	return overrides;
 }
 
-export const createOfferPayoutOverride = (
+export const createOfferPayoutOverride = async (
 	offerPayoutId: number,
 	countryCode: string,
 	cpaAmount: number
-): number => {
+): Promise<number> => {
 	const result = db.prepare(`
 		INSERT INTO offer_payout_overrides (offer_payout_id, country_code, cpa_amount, created_at, updated_at)
 		VALUES (?, ?, ?, datetime('now'), datetime('now'))
@@ -124,11 +124,11 @@ export const createOfferPayoutOverride = (
 	return result.lastInsertRowid as number;
 }
 
-export const updateOfferPayoutOverride = (
+export const updateOfferPayoutOverride = async (
 	overrideId: number,
 	countryCode: string,
 	cpaAmount: number
-): void => {
+): Promise<void> => {
 	const result = db.prepare(`
 		UPDATE offer_payout_overrides
 		SET country_code = ?, cpa_amount = ?, updated_at = datetime('now')
@@ -140,9 +140,9 @@ export const updateOfferPayoutOverride = (
 	}
 }
 
-export const deleteOfferPayoutOverride = (
+export const deleteOfferPayoutOverride = async (
 	overrideId: number
-): void => {
+): Promise<void> => {
 	db.prepare(`
 		DELETE FROM offer_payout_overrides
 		WHERE id = ?

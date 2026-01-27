@@ -5,7 +5,7 @@ export interface Offer {
 	createdAt: string;
 	updatedAt: string;
 	categories: string[];
-	payout: OfferPayout;
+	payout: OfferPayout | null;
 }
 
 export interface OfferCategory {
