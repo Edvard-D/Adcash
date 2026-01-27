@@ -1,6 +1,6 @@
-import { createInfluencer } from "src/api/v1/services/influencer_service.js";
-import { createOffer, createOfferCategory } from "src/api/v1/services/offer_service.js";
-import { createOfferPayout, createOfferPayoutOverride } from "src/api/v1/services/offer_payout_service.js";
+import { createInfluencer } from "../api/v1/services/influencer_service.js";
+import { createOffer, createOfferCategory } from "../api/v1/services/offer_service.js";
+import { createOfferPayout, createOfferPayoutOverride } from "../api/v1/services/offer_payout_service.js";
 import db from "./db.js";
 
 const countryCodes = [

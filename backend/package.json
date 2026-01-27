@@ -7,7 +7,7 @@
     "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js",
     "build": "tsc",
     "start": "node dist/src/server.js",
-    "dev": "nodemon src/server.ts",
+    "dev": "tsx watch src/server.ts",
     "db:push": "prisma db push",
     "db:seed": "ts-node src/database/seed.ts"
   },
